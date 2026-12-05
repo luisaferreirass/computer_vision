@@ -45,29 +45,36 @@ CONEXOES = [(11,13), (13,15), ...]
 
 ## Divisão
 
-| Luisa (núcleo e aplicação) | Julia (dados e avaliação) |
-|---|---|
-| `pose.py` | Download do LSP e leitor das anotações, com o mapeamento dos 14 pontos do LSP para os índices do MediaPipe |
-| `geometria.py` | `avaliacao.py`: PCK |
-| `desenho.py` | `avaliacao.py`: FPS e robustez sintética |
-| `contador.py` | Gráficos e tabelas dos resultados |
-| `main.py` (integração) | |
+O trabalho é dividido em duas partes sequenciais do pipeline. Só há **uma passagem de bastão** entre elas.
 
-Cada uma mexe em arquivos diferentes, o que evita conflito no git.
+| Parte 1 (inicial): detecção e base | Parte 2 (final): aplicação e avaliação |
+|---|---|
+| **Luisa** | **Julia** |
+| Setup: instalar o `mediapipe` e baixar os modelos | Gravar os 2 vídeos |
+| `pose.py` (imagem, vídeo e webcam) | `contador.py` |
+| `geometria.py` (ângulos e média exponencial) | `avaliacao.py`: robustez sintética e FPS |
+| `desenho.py` | `main.py` (integração final) |
+| Leitor do LSP e mapeamento para o MediaPipe | Gráficos e tabelas dos resultados |
+| `avaliacao.py`: função de PCK | |
+
+**Entrega da Parte 1 → Parte 2:** `detectar()`, `angulo()`, `desenhar()`, `carregar_lsp()` e `pck()` funcionando e testados. A partir daí a Parte 2 só usa essas funções, sem precisar alterá-las.
+
+**Enquanto a Parte 1 não fica pronta**, a Julia já pode gravar os vídeos e escrever a máquina de estados do `contador.py`, que só recebe uma sequência de ângulos e não depende do MediaPipe.
 
 ## Cronograma
 
-| Etapa | Luisa | Julia |
+| Etapa | Luisa (Parte 1) | Julia (Parte 2) |
 |---|---|---|
-| **1. Setup** | Instalar o `mediapipe`, baixar os modelos, `pose.py` funcionando numa imagem, publicar a interface | Baixar o LSP e escrever o leitor das anotações com o mapeamento |
-| **2. Base** | `geometria.py` e `desenho.py` | PCK no LSP |
-| **3. Aplicação e testes** | Gravar os 2 vídeos e fazer o `contador.py` (ajustar os limiares) | Robustez sintética e FPS dos 3 modelos, com gráficos |
-| **4. Integração** | `main.py` com tudo integrado, métricas do contador | Consolidar os resultados da avaliação em `resultados/` |
-| **5. Revisão e entrega** | Revisão cruzada (cada uma testa o código da outra), entrega | |
+| **1** | Setup e `pose.py` funcionando | Gravar os vídeos, estrutura da máquina de estados do `contador.py` |
+| **2** | `geometria.py` e `desenho.py` | Testar o `contador.py` com sequências de ângulos sintéticas |
+| **3** | Leitor do LSP e `pck()` → **entrega da Parte 1** | |
+| **4** | Apoio e correção de bugs da Parte 1 | Ajustar os limiares do contador nos vídeos, robustez e FPS |
+| **5** | | `main.py` integrado, gráficos e resultados |
+| **6** | Revisão cruzada (cada uma testa o código da outra) e entrega | |
 
 **Pontos de controle:**
-- **Fim da etapa 2:** esqueleto aparecendo na webcam.
-- **Fim da etapa 4:** código congelado, só correção de bug depois disso.
+- **Fim da etapa 3:** Parte 1 entregue (esqueleto aparecendo na webcam e PCK calculado no LSP).
+- **Fim da etapa 5:** código congelado, só correção de bug depois disso.
 
 ## Riscos
 
