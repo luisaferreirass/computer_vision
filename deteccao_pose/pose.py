@@ -5,13 +5,11 @@ import numpy as np
 import mediapipe as mp
 from mediapipe.tasks.python import BaseOptions, vision
 
-# python pose.py imgs/foto.jpg
-# python pose.py videos/agachamento.mp4 lite
-# python pose.py webcam heavy
+# python pose.py webcam lite
 
 pasta_modelos = __file__.replace("\\", "/").rsplit("/", 1)[0] + "/modelos/"
 
-# índices dos pontos do MediaPipe (E/D do ponto de vista da pessoa)
+# E/D do ponto de vista da pessoa
 NARIZ = 0
 OMBRO_E, OMBRO_D = 11, 12
 COTOVELO_E, COTOVELO_D = 13, 14
@@ -22,7 +20,6 @@ TORNOZELO_E, TORNOZELO_D = 27, 28
 CALCANHAR_E, CALCANHAR_D = 29, 30
 PE_E, PE_D = 31, 32
 
-# ligações do esqueleto (rosto e mãos ficam de fora, não usamos)
 CONEXOES = [
     (OMBRO_E, OMBRO_D), (OMBRO_E, QUADRIL_E), (OMBRO_D, QUADRIL_D), (QUADRIL_E, QUADRIL_D),
     (OMBRO_E, COTOVELO_E), (COTOVELO_E, PUNHO_E),
@@ -32,9 +29,6 @@ CONEXOES = [
 ]
 
 
-# modelo: lite, full ou heavy
-# video=True usa o modo VIDEO, que acompanha a pessoa entre os quadros
-# (mais estável que detectar cada quadro do zero)
 def criar_detector(modelo="full", video=False):
     opcoes = vision.PoseLandmarkerOptions(
         base_options=BaseOptions(model_asset_path=pasta_modelos + "pose_landmarker_" + modelo + ".task"),
@@ -46,10 +40,8 @@ def criar_detector(modelo="full", video=False):
 
 detector_padrao = None
 
-# Devolve um array (33, 4) com x, y (em pixels), z e visibilidade de cada ponto,
-# ou None se não achou ninguém.
-# Sem detector usa o full no modo imagem. No modo vídeo tem que passar
-# o tempo do quadro em ms (ts), e ele tem que ir sempre aumentando
+# (33, 4): x, y em pixels, z, visibilidade
+# no modo vídeo o ts (ms) tem que ir aumentando
 def detectar(frame, detector=None, ts=None):
     global detector_padrao
     if detector is None:
@@ -58,7 +50,6 @@ def detectar(frame, detector=None, ts=None):
         detector = detector_padrao
 
     h, w = frame.shape[:2]
-    # o MediaPipe quer RGB
     img = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
 
     if ts is None:
@@ -69,12 +60,10 @@ def detectar(frame, detector=None, ts=None):
     if not resultado.pose_landmarks:
         return None
 
-    # x e y vêm normalizados (0 a 1), multiplica pelo tamanho da imagem
     pontos = np.array([[p.x * w, p.y * h, p.z, p.visibility] for p in resultado.pose_landmarks[0]], dtype=np.float32)
     return pontos
 
 
-# só pra testar, o desenho de verdade fica no desenho.py
 def marcar_pontos(frame, pontos):
     img = frame.copy()
     if pontos is not None:
@@ -96,7 +85,6 @@ if __name__ == "__main__":
 
     frame = cv2.imread(entrada) if entrada != "webcam" else None
 
-    # imagem
     if frame is not None:
         detector = criar_detector(modelo)
         pontos = detectar(frame, detector)
@@ -114,7 +102,6 @@ if __name__ == "__main__":
         cv2.destroyAllWindows()
         sys.exit(0)
 
-    # vídeo ou webcam
     cap = cv2.VideoCapture(0 if entrada == "webcam" else entrada)
     if not cap.isOpened():
         print(f"Erro ao abrir: {entrada}")
@@ -130,7 +117,6 @@ if __name__ == "__main__":
         if not ok:
             break
 
-        # no arquivo usa o tempo do próprio vídeo, na webcam o relógio
         if entrada == "webcam":
             ts = int((time.time() - inicio) * 1000)
         else:
