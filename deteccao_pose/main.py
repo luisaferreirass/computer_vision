@@ -1,7 +1,7 @@
 import cv2
-import argparse
 import time
-import timefrom pathlib import posixpath
+from pathlib import Path
+import argparse
 
 
 from pose import criar_detector, detectar
@@ -124,7 +124,7 @@ def processar_video(caminho, modelo, exercicio):
 
 def main():
     parser = argparse.ArgumentParser(description="Sistema de Detecção de Pose")
-    parser.add_argument("arquivo", type=posixpath, help="Caminho da imagem ou vídeo")
+    parser.add_argument("arquivo", type=Path, help="Caminho da imagem ou vídeo")
     parser.add_argument(
         "--midia",
         choices=["img", "vid"],
