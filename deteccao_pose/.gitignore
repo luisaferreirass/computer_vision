@@ -1,3 +1,4 @@
 modelos/*.task
 dados/lsp/
 __pycache__/
+TODO.md
