@@ -42,7 +42,7 @@ def processar_img(caminho, modelo):
         detector.close()
         cv2.destroyAllWindows()
 
-def processar_video(caminho, modelo, exercicio, saida=None):
+def processar_video(caminho, modelo, exercicio):
     video = cv2.VideoCapture(str(caminho))
 
     if not video.isOpen():
@@ -57,18 +57,6 @@ def processar_video(caminho, modelo, exercicio, saida=None):
     altura = int(video.get(cv2.CAP_PROP_FRAME_HEIGHT))
 
     escritor = None
-
-    if saida:
-        escritor = cv2.VideoWriter(
-            str(saida),
-            cv2.VideoWriter_fourcc(*"mp4v"),
-            fps_video,
-            (largura, altura)
-        )
-
-        if not escritor.isOpened():
-            video.release()
-            raise ValueError(f"Erro na criação do vídeo:  {saida}")
 
     detector = criar_detector(modelo=modelo, video=True)
     contador = criar_contador(exercicio)
