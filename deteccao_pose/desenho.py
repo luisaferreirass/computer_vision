@@ -1,7 +1,8 @@
 import cv2
 import sys
+import time
 from pose import *
-from geometria import angulos
+from geometria import angulos, suavizar_angulos
 
 COR_ESQ = (255, 140, 0)
 COR_DIR = (0, 140, 255)
@@ -75,20 +76,59 @@ def desenhar(frame, pontos, angs=None, fps=None, contagem=None, vis_min=0.5):
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
-        print("Uso correto: python desenho.py <imagem>")
+        print("Uso correto: python desenho.py <imagem|video|webcam> [lite|full|heavy]")
         sys.exit(1)
 
-    frame = cv2.imread(sys.argv[1])
-    if frame is None:
-        print(f"Erro ao carregar a imagem: {sys.argv[1]}")
+    entrada = sys.argv[1]
+    modelo = "full"
+    if len(sys.argv) > 2:
+        modelo = sys.argv[2]
+
+    frame = cv2.imread(entrada) if entrada != "webcam" else None
+
+    if frame is not None:
+        detector = criar_detector(modelo)
+        img = desenhar(frame, detectar(frame, detector))
+        detector.close()
+
+        nome = entrada.replace("\\", "/").split("/")[-1].split(".")[0]
+        cv2.imwrite("resultados/" + nome + "_pose.jpg", img)
+
+        cv2.imshow('desenho', img)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+        sys.exit(0)
+
+    cap = cv2.VideoCapture(0 if entrada == "webcam" else entrada)
+    if not cap.isOpened():
+        print(f"Erro ao abrir: {entrada}")
         sys.exit(1)
 
-    pontos = detectar(frame)
-    img = desenhar(frame, pontos, fps=0, contagem=0)
+    detector = criar_detector(modelo, video=True)
+    fps_video = cap.get(cv2.CAP_PROP_FPS) or 30
+    angs = {}
+    n = 0
+    inicio = time.time()
 
-    nome = sys.argv[1].replace("\\", "/").split("/")[-1].split(".")[0]
-    cv2.imwrite("resultados/" + nome + "_pose.jpg", img)
+    while True:
+        ok, frame = cap.read()
+        if not ok:
+            break
 
-    cv2.imshow('desenho', img)
-    cv2.waitKey(0)
+        if entrada == "webcam":
+            ts = int((time.time() - inicio) * 1000)
+        else:
+            ts = int(n * 1000 / fps_video)
+
+        pontos = detectar(frame, detector, ts)
+        angs = suavizar_angulos(angs, angulos(pontos))
+        n += 1
+
+        img = desenhar(frame, pontos, angs, fps=n / (time.time() - inicio))
+        cv2.imshow('desenho (q pra sair)', img)
+        if cv2.waitKey(1) & 0xFF == ord('q'):
+            break
+
+    cap.release()
+    detector.close()
     cv2.destroyAllWindows()

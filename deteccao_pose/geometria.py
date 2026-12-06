@@ -47,10 +47,11 @@ def suavizar(anterior, atual, alfa=0.3):
     return alfa * atual + (1 - alfa) * anterior
 
 
+# articulação que sumiu sai do dicionário, quando voltar recomeça do zero
 def suavizar_angulos(anteriores, atuais, alfa=0.3):
     res = {}
-    for meio in set(anteriores) | set(atuais):
-        res[meio] = suavizar(anteriores.get(meio), atuais.get(meio), alfa)
+    for meio in atuais:
+        res[meio] = suavizar(anteriores.get(meio), atuais[meio], alfa)
     return res
 
 
