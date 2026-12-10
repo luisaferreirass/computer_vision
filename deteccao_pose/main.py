@@ -32,7 +32,28 @@ def processar_img(caminho, modelo):
             contagem = None
         )
         
-        cv2.imshow("Detecção de Pose", resultado)
+        altura_tela = 650
+        largura_tela = 1000
+
+        escala = min(
+            largura_tela / resultado.shape[1],
+            altura_tela / resultado.shape[0]
+        )
+
+        novo_tamanho = (
+            int(resultado.shape[1] * escala),
+            int(resultado.shape[0] * escala)
+        )
+
+        resultado_exibicao = cv2.resize(
+            resultado,
+            novo_tamanho,
+            interpolation=cv2.INTER_AREA
+        )
+
+        cv2.imshow("Detecção de Pose", resultado_exibicao)
+
+        #cv2.imshow("Detecção de Pose", resultado)
         cv2.waitKey(0)
 
         return resultado
@@ -106,7 +127,30 @@ def processar_video(caminho, modelo, exercicio):
                 contagem = contador["contagem"]
             )
             
-            cv2.imshow("Detecção de Pose", resultado)
+
+            altura_tela = 650
+            largura_tela = 1000
+
+            escala = min(
+                largura_tela / resultado.shape[1],
+                altura_tela / resultado.shape[0]
+            )
+
+            novo_tamanho = (
+                int(resultado.shape[1] * escala),
+                int(resultado.shape[0] * escala)
+            )
+
+            resultado_exibicao = cv2.resize(
+                resultado,
+                novo_tamanho,
+                interpolation=cv2.INTER_AREA
+            )
+
+            cv2.imshow("Detecção de Pose", resultado_exibicao)
+
+
+            #cv2.imshow("Detecção de Pose", resultado)
             tecla = cv2.waitKey(1) & 0xFF
             if tecla == ord("q") or tecla == 27:
                 break
@@ -126,6 +170,7 @@ def processar_video(caminho, modelo, exercicio):
     print(f"FPS Médio: {fps_atual:.2f}" if numero_frame else "FPS MÉDIO: N/A")
 
     return contador["contagem"]
+
 
 def main():
     if len(sys.argv) < 3:
