@@ -1,8 +1,7 @@
 import cv2
 import time
+import sys
 from pathlib import Path
-import argparse
-
 
 from pose import criar_detector, detectar
 from geometria import angulos, suavizar_angulos
@@ -21,18 +20,18 @@ def processar_img(caminho, modelo):
         pontos = detectar(img, detector)
 
         if pontos is not None:
-            angulos = angulos(pontos)
+            angs = angulos(pontos)
         else:
-            angulos = {}
+            angs = {}
 
         resultado = desenhar(
             img.copy(),
             pontos,
-            angulos, 
+            angs, 
             fps = None,
             contagem = None
         )
-
+        
         cv2.imshow("Detecção de Pose", resultado)
         cv2.waitKey(0)
 
@@ -42,10 +41,11 @@ def processar_img(caminho, modelo):
         detector.close()
         cv2.destroyAllWindows()
 
+
 def processar_video(caminho, modelo, exercicio):
     video = cv2.VideoCapture(str(caminho))
 
-    if not video.isOpen():
+    if not video.isOpened():
         raise ValueError(f"Erro na abertura do video:  {caminho}")
 
     fps_video = video.get(cv2.CAP_PROP_FPS)
@@ -62,6 +62,8 @@ def processar_video(caminho, modelo, exercicio):
     contador = criar_contador(exercicio)
 
     angulos_anteriores = {}
+    angulos_suavizados = {}
+
     numero_frame = 0
     inicio = time.perf_counter()
 
@@ -72,31 +74,34 @@ def processar_video(caminho, modelo, exercicio):
             if not sucesso:
                 break
 
+            numero_frame += 1
+
             # tmepo entre os frames
             timestamp = int((numero_frame - 1) * 1000 / fps_video)
 
             pontos = detectar(frame, detector, timestamp)
 
-            # calcular angulos
+            # calcular angulos do frame
             if pontos is not None:
                 angulos_atuais = angulos(pontos)
             else:
                 angulos_atuais = {}
 
-            angulos_anteriores = angulos.copy()
+            #suavizar angulos
+            angulos_suavizados = suavizar_angulos(angulos_anteriores, angulos_atuais)
 
-            angulos = suavizar_angulos(angulos_anteriores, angulos_atuais)
+            #atualiza contador
+            atualizar_contador(contador, angulos_suavizados)
 
-            atualizar_contador(contador, angulos)
-
+            #fps atual
             tempo_decorrido = time.perf_counter() - inicio
-
             fps_atual = ( numero_frame / tempo_decorrido if tempo_decorrido > 0 else 0)
 
+            #saida
             resultado = desenhar(
                 frame.copy(),
                 pontos,
-                angulos, 
+                angulos_suavizados, 
                 fps = fps_atual,
                 contagem = contador["contagem"]
             )
@@ -123,27 +128,29 @@ def processar_video(caminho, modelo, exercicio):
     return contador["contagem"]
 
 def main():
-    parser = argparse.ArgumentParser(description="Sistema de Detecção de Pose")
-    parser.add_argument("arquivo", type=Path, help="Caminho da imagem ou vídeo")
-    parser.add_argument(
-        "--midia",
-        choices=["img", "vid"],
-        default="img",
-        help="Tipo de mídia a ser processada."
-    )
-    parser.add_argument("--exercicio", default=None, help="Exercício analizado pelo contador")
+    if len(sys.argv) < 3:
+        print("Uso: python main.py <arquivo> [img|vid] [exercício]")
+        return
+    
+    arquivo = Path(sys.argv[1])
+    midia = sys.argv[2] if len(sys.argv) > 2 else "img"
+    exercicio = sys.argv[3] if len(sys.argv) > 3 else None
 
-    args = parser.parse_args()
-    modelo = "full"
-    arquivo = args.arquivo
-
+    # Mensagens de erro na passagem dos parametros
     if not arquivo.exists():
-        parser.error(f"Arquivo não encontrado: {arquivo}")
+        print(f"Arquivo não encontrado: {arquivo}.")
+        return
 
-    if args.midia == "img":
+    if midia not in ["img", "vid"]:
+        print("Tipo de mídia inválido. Use 'img' ou 'vid'.")
+        return
+
+    # Processamento
+    modelo = "full"
+    if midia == "img":
         processar_img(arquivo, modelo)
-    if args.midia == "vid":
-        processar_video(arquivo, modelo, args.exercicio)
+    else:
+        processar_video(arquivo, modelo, exercicio)
 
 if __name__ == "__main__":
     main()
